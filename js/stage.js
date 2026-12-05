@@ -64,7 +64,7 @@ export function createStage(box, {home = [0, 60, 70], target = [0, 0, 0], dark =
   const reset = () => flyTo(HOME.tar, homePos().sub(HOME.tar));
 
   const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => {
+  const loop = () => {
     const dt = Math.min(clock.getDelta(), 0.05), now = clock.elapsedTime;
     tickers.forEach((f) => f(dt, now));
     if (fly) {
@@ -73,9 +73,13 @@ export function createStage(box, {home = [0, 60, 70], target = [0, 0, 0], dark =
       if (fly.t >= 1) fly = null;
     }
     controls.update(); renderer.render(scene, camera);
-  });
+  };
+  renderer.setAnimationLoop(loop);
+  // stop drawing while the stage is off screen, so two 3D views on one page stay light
+  const pause = () => renderer.setAnimationLoop(null);
+  const resume = () => { clock.getDelta(); renderer.setAnimationLoop(loop); };
 
-  return {THREE, scene, camera, renderer, controls, pickables, tickers, flyTo, reset,
+  return {THREE, scene, camera, renderer, controls, pickables, tickers, flyTo, reset, pause, resume,
     set onPick(f) { onPick = f; }, set onHover(f) { onHover = f; }};
 }
 
