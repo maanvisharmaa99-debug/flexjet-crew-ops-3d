@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crew legality · Flexjet crew ops in 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jet" viewBox="0 0 60 30"><path d="M4 16h40l10-3c2-.5 3 .5 2 1.5L50 17H8z" fill="currentColor"/><path d="M22 16 34 4h4l-6 12zM22 17l10 9h4l-5-9zM6 16l-3-8h3l5 8z" fill="currentColor"/></symbol></svg>
+<div class="wrap">
+<header class="hero">
+  <div class="brand"><svg aria-hidden="true"><use href="#jet"/></svg>Aviation analytics by Manvi Sharma</div>
+  <h1 class="ttl">Crew legality, <em>as a skyline</em></h1>
+  <h2 class="lede" id="lede">Loading duty plans…</h2>
+  <p class="dek">Each tower is one crew’s duty day today, as tall as its hours on duty. The gold core is flight time and the glass ceiling is the 14-hour duty limit. Click a tower or a table row for the crew’s legality check. Invented sample data for Friday, December 4, 2026.</p>
+</header>
+<nav class="views" aria-label="Pages"><a href="index.html">Today’s operations</a><a href="fleet.html">Fleet</a><a href="crew.html" aria-current="page">Crew legality</a></nav>
+<div class="filters" id="chips" role="group" aria-label="Fleet"></div>
+<div class="kpis"><div id="k1"></div><div id="k2"></div><div id="k3"></div><div id="k4"></div></div>
+<section class="stagewrap">
+  <aside class="side3d" id="side" aria-label="Crews on duty, most urgent first"></aside>
+  <div class="stagebox" id="box">
+    <div class="stage" id="stage" role="img" aria-label="3D skyline of today's crew duty hours against the 14-hour limit"></div>
+    <button class="ov btn3d" id="reset3d" type="button">Reset view</button>
+    <div class="ov legend3d"><b>How to read the skyline</b>
+      <div class="row"><span><i style="background:#3a404b"></i>Within limits</span><span><i style="background:#e08e1b"></i>Near a limit</span><span><i style="background:#d9473c"></i>Not legal as planned</span><span><i style="background:#c9a55c"></i>Flight time</span></div>
+      <div class="note">One row per fleet. Faint towers are spare crews on duty with no trip. The red glass sits at 14 hours of duty.</div></div>
+    <div class="ov hint3d">Drag to orbit · scroll to zoom · click a tower</div>
+    <aside class="ov" id="card3d" aria-live="polite"><button class="x" type="button" aria-label="Close">×</button><div id="cardBody"></div></aside>
+  </div>
+</section>
+</div>
+<div class="wrap">
+  <section class="band">
+    <div class="card"><h2 id="tblH">Legality watch</h2><p class="sub">Crews flying today, most urgent first. “Near” means within 1 hour of a limit; “legal again” is the release time plus 10 hours of rest. Click a row to find the crew in 3D.</p>
+      <div class="scroll"><table id="tbl"><thead><tr><th class="l">Crew</th><th class="l">Fleet</th><th class="l">Pilots</th><th>Report</th><th>Release</th><th>Duty h (max 14)</th><th>Flight h (max 10)</th><th>Rest before, h (min 10)</th><th class="l">Legal again</th><th class="l">Status</th></tr></thead><tbody></tbody></table></div></div>
+  </section>
+  <section class="band" style="padding-top:0">
+    <div class="card"><h2 id="brdH">Crew board, November 28 to December 11</h2><p class="sub">One row per crew, one column per day. Today is outlined, and days after it are plans. Point at a cell for the day.</p>
+      <div class="legend" style="margin:0 0 10px"><span><i style="background:#b08d4c"></i>Flying</span><span><i style="background:#e3d3ad"></i>Spare</span><span><i style="background:#7d8590"></i>Travel to or from the aircraft</span><span><i style="background:#3f5f7a"></i>Training</span><span><i style="background:#ece6da"></i>Off</span><span><i style="background:#b3261e"></i>Sick</span></div>
+      <div id="board" class="fig"></div></div>
+  </section>
+  <section class="band two" style="padding-top:0">
+    <div class="card"><h2 id="q4H">Quarter-to-date limits, Q4 2026</h2><p class="sub">Flight hours from October 1 through today, on a scale to the 500-hour quarterly cap. Five crews with the most hours.</p><div class="rows" id="q4"></div><p class="sub" id="q4note" style="margin-top:12px"></p></div>
+    <div class="card"><h2>How the rules are applied</h2>
+      <p class="sub" style="font-size:14px;color:var(--ink)">Limits follow 14 CFR §91.1059 for fractional programs (Part 91K) with a two-pilot crew: at least 10 hours of rest before duty, a duty period of up to 14 hours and up to 10 hours of flight time. The rule allows up to 12 hours of flight time as an extension, followed by 12 hours of rest; this page treats anything over 10 as not legal.</p>
+      <p class="sub" style="font-size:14px;color:var(--ink)">Each crew may fly at most 500 hours a quarter (800 in two quarters, 1,400 a year) and needs 13 rest periods of 24 hours each quarter (§91.1057). A day off counts as one. After flights across five or more time zones the rule needs 14 hours of rest, which this page doesn’t check.</p>
+      <p class="sub">Duty runs from report to release: an hour before the first departure to half an hour after the last arrival.</p></div>
+  </section>
+  <footer>
+    <p>Built by Manvi Sharma as a portfolio concept for Flexjet’s operations teams. An independent project, not affiliated with or endorsed by Flexjet. Every crew, name, roster and trip is invented sample data. Needs an internet connection to load the 3D library and fonts. <a href="https://www.linkedin.com/in/manvi-sharma01">LinkedIn</a></p>
+  </footer>
+</div>
+<div id="tip" hidden></div>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {createStage, label, reduce} from './js/stage.js';
+const U = window.FXU, D = U.D;
+let fleet = U.getFleet();
+const COL = {ok: 0x3a404b, warn: 0xe08e1b, bad: 0xd9473c, mute: 0x8a8f99};
+
+function header() {
+  const k = U.kpiSet(fleet), sf = fleet ? ` · ${U.SHORT[fleet]}` : '';
+  const bad = U.duty.filter((d) => d.status.startsWith('Not legal')), near = U.duty.filter((d) => U.tone(d.status) === 'warn');
+  document.getElementById('lede').innerHTML = bad.length
+    ? `<b>${U.esc(bad[0].id)} is planned on ${U.f1(bad[0].rest)} hours of rest</b>, and ${near.length} more ${near.length === 1 ? 'crew is' : 'crews are'} within an hour of a limit`
+    : `No duty plan breaks a limit today; ${near.length} ${near.length === 1 ? 'crew is' : 'crews are'} within an hour of one`;
+  const q = U.q4(fleet), fewest = q.reduce((a, b) => (b.off < a.off ? b : a), q[0]);
+  U.kpi(document.getElementById('k1'), {icon: 'crew', label: 'Crews on duty today' + sf, value: k.onDuty, cmp: `<b>${k.flying}</b> flying and ${k.onDuty - k.flying} spare`});
+  U.kpi(document.getElementById('k2'), {icon: 'shield', label: 'Duty plans at or near a limit' + sf, value: k.alerts, cmp: `Among ${k.flying} crews flying`});
+  U.kpi(document.getElementById('k3'), {icon: 'open', label: 'Not legal as planned' + sf, value: k.notLegal, cmp: k.notLegal ? '<b class="bad">Fix before report time</b>' : 'Every plan is legal'});
+  U.kpi(document.getElementById('k4'), {icon: 'clock', label: 'Fewest days off this quarter' + sf, value: fewest.off, cmp: `${U.esc(fewest.id)}; each quarter needs ${U.Q_REST} rest periods of 24 hours`});
+}
+
+// 3D skyline
+const S = createStage(document.getElementById('stage'), {home: [-11, 13, 28], target: [0, 2.6, 2.5], dark: true, maxDist: 120});
+const {scene} = S;
+scene.add(new THREE.HemisphereLight(0xe6ecf5, 0x1a1d24, 1.5));
+const sun = new THREE.DirectionalLight(0xfff1d8, 2.4); sun.position.set(-20, 40, 25); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({color: 0x161a21, roughness: 1}));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const grid = new THREE.GridHelper(160, 80, 0x2a303a, 0x1f242c); grid.position.y = 0.01; scene.add(grid);
+const HS = 0.5, GAP = 2.3, ROW = 5.2;
+const root = new THREE.Group(); scene.add(root);
+const towers = {};
+function build() {
+  root.clear(); S.pickables.length = 0; Object.keys(towers).forEach((k) => delete towers[k]);
+  const fleets = U.FLEETS.filter((f) => !fleet || f === fleet);
+  const rowsN = fleets.length;
+  const maxN = Math.max(1, ...fleets.map((f) => U.duty.filter((d) => d.fleet === f).length)), labelX = -((maxN - 1) * GAP) / 2 - 4.2;
+  fleets.forEach((f, ri) => {
+    const crews = U.duty.filter((d) => d.fleet === f).sort((a, b) => (a.spare - b.spare) || b.duty - a.duty);
+    const z = (ri - (rowsN - 1) / 2) * ROW, n = Math.max(crews.length, 1), x0 = -((n - 1) * GAP) / 2;
+    const w = Math.max(n * GAP + 1.5, 6);
+    const ceil = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, 2.6), new THREE.MeshBasicMaterial({color: 0xd9473c, transparent: true, opacity: 0.22, depthWrite: false}));
+    ceil.position.set(0, U.DUTY_MAX * HS, z); root.add(ceil);
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(ceil.geometry), new THREE.LineBasicMaterial({color: 0xe0564b, transparent: true, opacity: 0.8}));
+    edge.position.copy(ceil.position); root.add(edge);
+    const fl = label(U.SHORT[f], {size: 0.95, bg: 'rgba(17,20,26,.85)', color: '#e9dcc0'}); fl.material.depthTest = false; fl.renderOrder = 9; fl.position.set(labelX, 0.6, z); root.add(fl);
+    crews.forEach((d, i) => {
+      const x = x0 + i * GAP, tone = U.tone(d.status), h = d.duty * HS;
+      const g = new THREE.Group(); g.position.set(x, 0, z);
+      const tw = new THREE.Mesh(new THREE.BoxGeometry(1.25, h, 1.25), new THREE.MeshStandardMaterial({color: COL[tone], roughness: 0.55, metalness: 0.15, transparent: d.spare, opacity: d.spare ? 0.35 : 1}));
+      tw.position.y = h / 2; g.add(tw);
+      if (d.flight > 0) {
+        const ch = d.flight * HS, core = new THREE.Mesh(new THREE.BoxGeometry(0.7, ch, 1.32), new THREE.MeshStandardMaterial({color: 0xc9a55c, metalness: 0.5, roughness: 0.3, emissive: 0x4a3810, emissiveIntensity: 0.6}));
+        core.position.y = ch / 2; g.add(core);
+      }
+      if (tone === 'bad') { const r = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.08, 8, 40), new THREE.MeshBasicMaterial({color: 0xd9473c})); r.rotation.x = Math.PI / 2; r.position.y = 0.08; g.add(r); }
+      const lb = label(d.id, {size: 0.62, bg: 'rgba(17,20,26,.0)', color: d.spare ? '#8a8f99' : '#e9e3d6'}); lb.position.set(0, h + 0.6, 0); g.add(lb);
+      g.userData.pick = {d}; root.add(g); S.pickables.push(g); towers[d.id] = g;
+    });
+  });
+  const ttl = label(`${U.DUTY_MAX}-hour duty limit`, {size: 0.8, bg: 'rgba(217,71,60,.9)', color: '#fff'});
+  ttl.position.set(0, U.DUTY_MAX * HS + 1.0, -((rowsN - 1) / 2) * ROW - 2); root.add(ttl);
+}
+
+const card = document.getElementById('card3d'), body = document.getElementById('cardBody');
+function open(d, fly = true) {
+  body.innerHTML = U.crewCard(d); card.classList.add('open');
+  document.querySelectorAll('[data-k]').forEach((el) => el.classList.toggle(el.tagName === 'TR' ? 'sel' : 'hi', el.dataset.k === d.id));
+  const t = towers[d.id]; if (t && fly) S.flyTo(new THREE.Vector3(t.position.x, d.duty * HS * 0.5, t.position.z), new THREE.Vector3(6, 6, 10));
+}
+function closeCard() { card.classList.remove('open'); document.querySelectorAll('.hi,.sel').forEach((el) => el.classList.remove('hi', 'sel')); }
+card.querySelector('.x').onclick = () => { closeCard(); S.reset(); };
+document.getElementById('reset3d').onclick = () => { closeCard(); S.reset(); };
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCard(); });
+S.onPick = (p) => { if (p) open(p.d); else closeCard(); };
+S.onHover = (p, e) => { if (!p) return U.hideTip(); const d = p.d; U.showTip(e, `<b>${U.esc(d.id)} · ${U.esc(d.fleet)}</b><br>${U.esc(d.status)} · duty ${U.f1(d.duty)} h${d.spare ? '' : `, flight ${U.f1(d.flight)} h`}`); };
+
+function side() {
+  const el = document.getElementById('side');
+  const rows = U.duty.filter((d) => !fleet || d.fleet === fleet).sort((a, b) => U.rank(a.status) - U.rank(b.status) || b.duty - a.duty);
+  el.innerHTML = `<h3>Most urgent first</h3><p class="pm">${rows.length} crews on duty${fleet ? ' · ' + U.esc(U.SHORT[fleet]) : ''}. Duty hours of ${U.DUTY_MAX}.</p>
+    <ul class="plist">${rows.map((d) => `<li data-k="${U.esc(d.id)}" tabindex="0"><span>${U.esc(d.id)} · ${U.esc(U.SHORT[d.fleet])}<small>${d.report}–${d.release}${d.spare ? ', no trip' : ` · flight ${U.f1(d.flight)} h`}</small></span><span class="pill ${U.tone(d.status)}">${U.esc(d.status.replace('Not legal: ', 'Not legal, '))}</span></li>`).join('')}</ul>`;
+  el.querySelectorAll('li[data-k]').forEach((li) => { const go = () => open(U.duty.find((x) => x.id === li.dataset.k)); li.onclick = go; li.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+}
+function table() {
+  const rows = U.duty.filter((d) => !d.spare && (!fleet || d.fleet === fleet)).sort((a, b) => U.rank(a.status) - U.rank(b.status) || b.duty - a.duty);
+  const c = (v, lim, over) => (over ? 'bad' : v >= lim ? 'warn' : '');
+  document.getElementById('tblH').textContent = rows.some((d) => d.status.startsWith('Not legal')) ? 'Legality watch: one plan needs fixing before report time' : 'Legality watch';
+  document.querySelector('#tbl tbody').innerHTML = rows.map((d) => `<tr data-k="${U.esc(d.id)}" tabindex="0"><td>${U.esc(d.id)}</td><td class="l">${U.esc(d.fleet)}</td><td class="l">${U.esc(d.crew.pic)} / ${U.esc(d.crew.sic)}</td><td>${d.report}</td><td>${d.release}</td>
+    <td class="${c(d.duty, U.DUTY_MAX - U.NEAR, d.duty > U.DUTY_MAX)}">${U.f1(d.duty)}</td><td class="${c(d.flight, U.FLIGHT_MAX - U.NEAR, d.flight > U.FLIGHT_MAX)}">${U.f1(d.flight)}</td>
+    <td class="${d.rest == null ? '' : d.rest < U.REST_MIN ? 'bad' : d.rest < U.REST_MIN + U.NEAR ? 'warn' : ''}">${d.rest == null ? 'Off yesterday' : U.f1(d.rest)}</td><td class="l">${U.esc(d.legalAgain)}</td><td class="l"><span class="pill ${U.tone(d.status)}">${U.esc(d.status)}</span></td></tr>`).join('');
+  document.querySelectorAll('#tbl tbody tr').forEach((tr) => { const go = () => { open(U.duty.find((x) => x.id === tr.dataset.k)); document.getElementById('box').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'center'}); }; tr.onclick = go; tr.onkeydown = (e) => { if (e.key === 'Enter') go(); }; });
+}
+const ACOL = {F: '#b08d4c', A: '#e3d3ad', T: '#7d8590', R: '#3f5f7a', O: '#ece6da', S: '#b3261e'};
+function board() {
+  const el = document.getElementById('board');
+  const from = U.days.indexOf('2026-11-28'), to = U.days.indexOf('2026-12-11'), idx = d3.range(from, to + 1);
+  const crews = D.crews.filter((c) => !fleet || c.fleet === fleet);
+  const W = el.clientWidth, narrow = W < 560, lw = narrow ? 50 : 70, top = 34, hdr = 24, ch = 18, cw = Math.max(14, Math.min(46, (W - lw - 4) / idx.length));
+  const lines = []; let y = top;
+  d3.groups(crews, (c) => c.fleet).forEach(([f, cs]) => { lines.push({f, y}); y += hdr; cs.forEach((c) => { lines.push({c, y}); y += ch; }); y += 4; });
+  const H = y + 4; el.style.minHeight = H + 'px';
+  const svg = d3.select(el).selectAll('svg').data([0]).join('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `Crew board, ${crews.length} crews by day`);
+  svg.selectAll('*').remove();
+  const xi = (k) => lw + k * cw;
+  idx.forEach((di, k) => {
+    const dt = U.dayDate(di);
+    svg.append('text').attr('class', 'ax').attr('x', xi(k) + cw / 2).attr('y', top - 6).attr('text-anchor', 'middle').text(dt.getDate());
+    if (cw >= 20) svg.append('text').attr('class', 'ax').attr('x', xi(k) + cw / 2).attr('y', top - 20).attr('text-anchor', 'middle').text(dt.toLocaleDateString('en-US', {weekday: 'short'}).slice(0, narrow ? 1 : 2));
+  });
+  const ti = idx.indexOf(U.oi);
+  svg.append('rect').attr('x', xi(ti)).attr('y', top - 32).attr('width', cw).attr('height', H - top + 30).attr('rx', 3).attr('fill', 'none').attr('stroke', '#16181d').attr('stroke-width', 1.5);
+  lines.forEach((l) => {
+    if (l.f) { svg.append('text').attr('x', 0).attr('y', l.y + 16).attr('font-weight', 700).text(l.f); return; }
+    svg.append('text').attr('x', lw - 6).attr('y', l.y + ch / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(l.c.crew_id);
+    idx.forEach((di, k) => {
+      const a = l.c.act[di];
+      svg.append('rect').attr('x', xi(k) + 1).attr('y', l.y + 1).attr('width', cw - 2).attr('height', ch - 2).attr('rx', 2).attr('fill', ACOL[a]).attr('opacity', di > U.oi ? 0.55 : 1)
+        .on('pointermove', (e) => U.showTip(e, `<b>${U.esc(l.c.crew_id)} · ${U.dayDate(di).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'})}${di > U.oi ? ' (planned)' : ''}</b><br>${U.ACT[a]}${l.c.tm[di] ? ` · ${U.hm(l.c.tm[di].split('-')[0])}–${U.hm(l.c.tm[di].split('-')[1])}` : ''}${l.c.hrs[di] ? ` · ${U.f1(l.c.hrs[di])} h on ${l.c.nl[di]} legs` : ''}`))
+        .on('pointerleave', U.hideTip);
+    });
+  });
+}
+function q4() {
+  const q = U.q4(fleet), top5 = q.slice(0, 5), fewest = q.reduce((a, b) => (b.off < a.off ? b : a), q[0]);
+  document.getElementById('q4H').textContent = `Every crew is far from the quarterly caps; the most hours so far is ${U.f1(q[0].hrs)} of ${U.Q_CAP}`;
+  document.getElementById('q4').innerHTML = top5.map((r) => `<div class="lr"><span>${U.esc(r.id)}<small>${U.esc(r.fleet)}</small></span><span class="lt"><span class="bar" style="width:${(r.hrs / U.Q_CAP) * 100}%"></span></span><span class="lv">${U.f1(r.hrs)} h</span></div>`).join('');
+  document.getElementById('q4note').textContent = `Fewest days off so far: ${fewest.off}, by ${fewest.id}, against the ${U.Q_REST} rest periods of 24 hours each quarter needs.`;
+}
+function all() { header(); build(); side(); table(); board(); q4(); }
+U.chips(document.getElementById('chips'), (f) => { fleet = f; closeCard(); S.reset(); all(); });
+all();
+new ResizeObserver(() => board()).observe(document.getElementById('board'));
+document.body.classList.add('ready');
+</script>
+</body>
+</html>

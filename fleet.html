@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet · Flexjet crew ops in 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jet" viewBox="0 0 60 30"><path d="M4 16h40l10-3c2-.5 3 .5 2 1.5L50 17H8z" fill="currentColor"/><path d="M22 16 34 4h4l-6 12zM22 17l10 9h4l-5-9zM6 16l-3-8h3l5 8z" fill="currentColor"/></symbol></svg>
+<div class="wrap">
+<header class="hero">
+  <div class="brand"><svg aria-hidden="true"><use href="#jet"/></svg>Aviation analytics by Manvi Sharma</div>
+  <h1 class="ttl">The Flexjet fleet <em>on the ramp</em></h1>
+  <h2 class="lede" id="lede">Loading the fleet…</h2>
+  <p class="dek">Six jet types that Flexjet flies, parked to scale. Click a jet for its published range, speed and seats, its count in the fleet, and how it works in the sample crew model. Jets are generic shapes sized to each type, not Flexjet’s livery.</p>
+</header>
+<nav class="views" aria-label="Pages"><a href="index.html">Today’s operations</a><a href="fleet.html" aria-current="page">Fleet</a><a href="crew.html">Crew legality</a></nav>
+<div class="kpis" style="padding-top:12px"><div id="k1"></div><div id="k2"></div><div id="k3"></div><div id="k4"></div></div>
+<section class="stagewrap">
+  <aside class="side3d" id="side" aria-label="Jet types"></aside>
+  <div class="stagebox day" id="box">
+    <div class="stage" id="stage" role="img" aria-label="3D ramp with six business jet types parked to scale"></div>
+    <button class="ov btn3d" id="reset3d" type="button">Reset view</button>
+    <div class="ov legend3d"><b>How to read the ramp</b>
+      <div class="note">Front row: light and midsize. Back row: super-midsize and large cabin. Sizes follow each type’s real length and wingspan.</div></div>
+    <div class="ov hint3d">Drag to orbit · scroll to zoom · click a jet</div>
+    <aside class="ov" id="card3d" aria-live="polite"><button class="x" type="button" aria-label="Close">×</button><div id="cardBody"></div></aside>
+  </div>
+</section>
+</div>
+<div class="wrap">
+  <section class="band two">
+    <div class="card"><h2 id="cntH">Fleet count by model</h2><p class="sub">Jets in Flexjet’s fractional fleet, as reported by ch-aviation. Gulfstream counts weren’t in that report.</p><div class="rows" id="cnt"></div></div>
+    <div class="card"><h2 id="rngH">Range by jet type</h2><p class="sub">Maximum range in nautical miles, from each manufacturer’s published figures (Flexjet’s own figure for the G450).</p><div class="rows" id="rng"></div></div>
+  </section>
+  <section class="band" style="padding-top:0">
+    <div class="card"><h2 id="useH">How hard each fleet works in the sample crew model</h2><p class="sub">Flight hours per duty day over the last 7 days, invented sample data. Duty days are flying, spare, travel and training days.</p><div class="rows" id="use"></div></div>
+  </section>
+  <footer>
+    <p>Built by Manvi Sharma as a portfolio concept. An independent project, not affiliated with or endorsed by Flexjet. Fleet counts and aircraft figures come from the public sources below; crew numbers are invented sample data.</p>
+    <details><summary>Sources</summary><ul class="src">
+      <li><a href="https://www.ch-aviation.com/news/158406">ch-aviation: Flexjet fractional fleet by type</a></li>
+      <li><a href="https://flexjet.com/fleet">Flexjet fleet page (categories)</a></li>
+      <li><a href="https://www.embraer.com/media/kvajetsu/114-2025-brochure-phenom-300e-17-fb-eletronic-low.pdf">Embraer Phenom 300E brochure</a></li>
+      <li><a href="https://www.wikiwand.com/en/articles/Embraer_EMB-550">Praetor 500 and 600 ranges</a></li>
+      <li><a href="https://www.scribd.com/document/631854625/Phenom-300E-eletronic">Embraer brochure: Praetor seats and cruise speed</a></li>
+      <li><a href="https://bombardier.com/sites/default/files/2024-04/Challenger3500-factsheet.pdf">Bombardier Challenger 3500 factsheet</a></li>
+      <li><a href="https://aviationweek.com/business-aviation/aircraft-overview/aircraft-overview-bombardier-challenger-300-350-3500">Aviation Week: Challenger 300, 350 and 3500</a></li>
+      <li><a href="https://avweb.com/aviation-news/bombardier-unveils-challenger-3500/">AVweb: Challenger 3500 seats and speed</a></li>
+      <li><a href="https://flexjet.com/fleet/gulfstream-g450/">Flexjet: Gulfstream G450</a></li>
+      <li><a href="https://gulfstream.com/en/aircraft/gulfstream-g650er">Gulfstream: G650 and G650ER</a></li>
+      <li><a href="https://issuu.com/docs/871d7966e98216dbc5c0e75df078a054">FXAIR: Gulfstream G650 seats</a></li>
+    </ul></details>
+  </footer>
+</div>
+<div id="tip" hidden></div>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {createStage, label, reduce} from './js/stage.js';
+import {makeJet} from './js/jets.js';
+const U = window.FXU, D = U.D, SP = D.specs;
+const types = Object.keys(SP);
+const MODELS = [['Praetor 500', 69], ['Challenger 350', 43], ['Challenger 300', 38], ['Phenom 300', 37], ['Phenom 300E', 27], ['Challenger 3500', 22], ['Praetor 600', 14]];
+const FAM = [['Challenger 300 family', 38 + 43 + 22], ['Praetor', 69 + 14], ['Phenom 300', 37 + 27]];
+const nf = (n) => n.toLocaleString('en-US');
+const stats = (f) => {
+  const q = U.q4(f), crews = q.length;
+  return {crews, flying: U.flyingOn(U.oi, f), q4: crews ? Math.round(q.reduce((s, x) => s + x.hrs, 0) / crews * 10) / 10 : null, util: U.perDutyDay(U.oi - 6, U.oi, f)};
+};
+
+// header and tiles
+const total = MODELS.reduce((s, m) => s + m[1], 0), big = FAM[0];
+document.getElementById('lede').innerHTML = `The <b>${big[0]}</b> is the biggest group, with ${big[1]} of the ${total} jets counted`;
+U.kpi(document.getElementById('k1'), {icon: 'jet', label: 'Jets counted, Phenom, Praetor and Challenger', value: total, cmp: 'As reported by ch-aviation. Gulfstreams not included'});
+U.kpi(document.getElementById('k2'), {icon: 'route', label: 'Biggest family', value: big[1], unit: 'jets', cmp: `${big[0]}: 38 Challenger 300, 43 Challenger 350, 22 Challenger 3500`});
+const longest = types.reduce((a, b) => (SP[b].range > SP[a].range ? b : a));
+U.kpi(document.getElementById('k3'), {icon: 'clock', label: 'Longest range on this ramp', value: nf(SP[longest].range), unit: 'nm', cmp: `${longest}. Shortest: Phenom 300E at ${nf(SP['Phenom 300'].range)} nm`});
+U.kpi(document.getElementById('k4'), {icon: 'crew', label: 'Crews in the sample model', value: D.crews.length, cmp: `Across ${types.length} jet types, invented data`});
+
+// stage
+const S = createStage(document.getElementById('stage'), {home: [0, 40, 82], target: [0, 1, -2], dark: false, shadows: true, maxDist: 230});
+const {scene} = S;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xcfc6b4, 1.5));
+const sun = new THREE.DirectionalLight(0xfff4e2, 2.6); sun.position.set(-40, 70, 45); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -80, right: 80, top: 60, bottom: -60, near: 1, far: 220}); sun.shadow.bias = -0.0005; scene.add(sun);
+{ // ramp floor with painted lines, hangar wall behind
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
+  g.fillStyle = '#e7e1d5'; g.fillRect(0, 0, 1024, 1024);
+  g.strokeStyle = 'rgba(120,110,95,.18)'; g.lineWidth = 2;
+  for (let i = 0; i <= 1024; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 1024); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(1024, i); g.stroke(); }
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(6, 6); tex.colorSpace = THREE.SRGBColorSpace;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), new THREE.MeshStandardMaterial({map: tex, roughness: 0.85}));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  for (const z of [15, -19]) { const ln = new THREE.Mesh(new THREE.PlaneGeometry(140, 0.5), new THREE.MeshStandardMaterial({color: 0xb08d4c, roughness: 0.6})); ln.rotation.x = -Math.PI / 2; ln.position.set(0, 0.02, z + 13); scene.add(ln); }
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(220, 18, 2), new THREE.MeshStandardMaterial({color: 0x23272e, roughness: 0.7}));
+  wall.position.set(0, 9, -62); wall.receiveShadow = true; scene.add(wall);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(200, 0.8, 2.2), new THREE.MeshStandardMaterial({color: 0xb08d4c, metalness: 0.5, roughness: 0.3}));
+  band.position.set(0, 14, -62); scene.add(band);
+}
+const SLOTS = {'Phenom 300': [-25, 17], 'Praetor 500': [0, 17], 'Praetor 600': [26, 17], 'Challenger 350/3500': [-30, -18], 'Gulfstream G450': [0, -18], 'Gulfstream G650': [33, -18]};
+const objs = {};
+types.forEach((t, i) => {
+  const [x, z] = SLOTS[t], jet = makeJet(t, {gear: true});
+  const grp = new THREE.Group(); grp.position.set(x, 0, z);
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(SP[t].span / 2 + 1.5, SP[t].span / 2 + 1.5, 0.12, 64), new THREE.MeshStandardMaterial({color: 0xd9d0bf, roughness: 0.6}));
+  disc.position.y = 0.06; disc.receiveShadow = true; grp.add(disc);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(SP[t].span / 2 + 1.5, 0.18, 8, 96), new THREE.MeshStandardMaterial({color: 0xb08d4c, metalness: 0.6, roughness: 0.3, emissive: 0x000000}));
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.14; grp.add(ring);
+  const holder = new THREE.Group(); holder.rotation.y = Math.PI / 2 + (i % 2 ? -0.35 : 0.35); holder.add(jet);
+  jet.position.y = jet.userData.ground + 0.12; grp.add(holder);
+  const lb = label(t, {size: 2.1}); lb.position.set(0, 1.4, SP[t].span / 2 + 3.2); grp.add(lb);
+  grp.userData.pick = {t}; scene.add(grp); S.pickables.push(grp);
+  objs[t] = {grp, holder, ring};
+});
+let selected = null;
+S.tickers.push((dt) => { if (selected && !reduce) objs[selected].holder.rotation.y += dt * 0.35; });
+
+// card + list
+const card = document.getElementById('card3d'), body = document.getElementById('cardBody');
+function cardHTML(t) {
+  const s = SP[t], st = stats(t);
+  return `<div class="ctag">${U.esc(s.cat)}</div><h3>${U.esc(t)}</h3>
+    <p class="csub">${U.esc(s.countNote)}</p>
+    <div class="cgrid"><div><b>${nf(s.range)} nm</b><span>Maximum range</span></div><div><b>${s.count ?? '—'}</b><span>Jets in the fleet</span></div>
+      <div><b style="font-size:17px">${U.esc(s.speed)}</b><span>Speed</span></div><div><b style="font-size:17px">${U.esc(s.pax)}</b><span>Passengers</span></div></div>
+    ${s.note ? `<p class="ctext">${U.esc(s.note)}.</p>` : ''}
+    <h4>In the sample crew model (invented data)</h4>
+    <div class="cgrid"><div><b>${st.crews}</b><span>Crews</span></div><div><b>${st.flying}</b><span>Flying today</span></div>
+      <div><b>${U.f1(st.q4)} h</b><span>Q4 flight hours per crew</span></div><div><b>${U.f2(st.util)}</b><span>Flight h per duty day, 7 days</span></div></div>`;
+}
+function open(t) {
+  if (selected) objs[selected].ring.material.emissive.setHex(0x000000);
+  selected = t; objs[t].ring.material.emissive.setHex(0x8a6a2f);
+  body.innerHTML = cardHTML(t); card.classList.add('open');
+  document.querySelectorAll('#side li[data-k]').forEach((li) => li.classList.toggle('hi', li.dataset.k === t));
+  const p = objs[t].grp.position.clone(); p.y = 3;
+  S.flyTo(p, new THREE.Vector3(SP[t].span * 0.9 + 8, SP[t].span * 0.55 + 6, SP[t].span * 1.1 + 12));
+}
+function closeCard() { if (selected) { objs[selected].ring.material.emissive.setHex(0x000000); objs[selected].holder.rotation.y = Math.PI / 2 + (types.indexOf(selected) % 2 ? -0.35 : 0.35); } selected = null; card.classList.remove('open'); document.querySelectorAll('#side li.hi').forEach((li) => li.classList.remove('hi')); }
+card.querySelector('.x').onclick = () => { closeCard(); S.reset(); };
+document.getElementById('reset3d').onclick = () => { closeCard(); S.reset(); };
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCard(); });
+S.onPick = (p) => { if (p) open(p.t); else closeCard(); };
+S.onHover = (p, e) => { if (!p) return U.hideTip(); const s = SP[p.t]; U.showTip(e, `<b>${U.esc(p.t)}</b><br>${U.esc(s.cat)} · ${nf(s.range)} nm · ${U.esc(s.pax)} passengers`); };
+const side = document.getElementById('side');
+side.innerHTML = `<h3>Six jet types</h3><p class="pm">Smallest to largest. Counts are jets in Flexjet’s fleet.</p><ul class="plist">${types.map((t) => `<li data-k="${U.esc(t)}" tabindex="0"><span>${U.esc(t)}<small>${U.esc(SP[t].cat)} · ${nf(SP[t].range)} nm</small></span><span class="n">${SP[t].count ?? '—'}</span></li>`).join('')}</ul>
+  <p class="pm">A dash means the count wasn’t in the fleet report used here.</p>`;
+side.querySelectorAll('li[data-k]').forEach((li) => { li.onclick = () => open(li.dataset.k); li.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(li.dataset.k); } }; });
+
+// 2D cards
+const bars = (el, rows, fmt, cls = '') => {
+  const mx = Math.max(...rows.map((r) => r[1]));
+  document.getElementById(el).innerHTML = rows.map(([n, v, sub]) => `<div class="lr"><span>${U.esc(n)}${sub ? `<small>${U.esc(sub)}</small>` : ''}</span><span class="lt"><span class="bar ${cls}" style="width:${(v / mx) * 100}%"></span></span><span class="lv">${fmt(v)}</span></div>`).join('');
+};
+const top = MODELS[0];
+document.getElementById('cntH').textContent = `The Praetor 500 is the single most common model, with ${top[1]} jets`;
+bars('cnt', MODELS.map(([n, v]) => [n, v]), String);
+const byR = types.map((t) => [t === 'Phenom 300' ? 'Phenom 300E' : t === 'Challenger 350/3500' ? 'Challenger 3500' : t, SP[t].range, SP[t].cat]).sort((a, b) => b[1] - a[1]);
+document.getElementById('rngH').textContent = `The G650 flies ${(byR[0][1] / byR[byR.length - 1][1]).toFixed(1)} times as far as the Phenom 300E`;
+bars('rng', byR, nf, 'ink');
+const use = types.map((t) => [t, stats(t).util, `${stats(t).crews} crews in the sample`]).sort((a, b) => b[1] - a[1]);
+document.getElementById('useH').textContent = `In the sample, ${use[0][0]} crews log the most flight time per duty day`;
+bars('use', use, U.f2);
+document.body.classList.add('ready');
+</script>
+</body>
+</html>

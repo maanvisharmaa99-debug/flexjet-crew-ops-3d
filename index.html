@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today's operations · Flexjet crew ops in 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jet" viewBox="0 0 60 30"><path d="M4 16h40l10-3c2-.5 3 .5 2 1.5L50 17H8z" fill="currentColor"/><path d="M22 16 34 4h4l-6 12zM22 17l10 9h4l-5-9zM6 16l-3-8h3l5 8z" fill="currentColor"/></symbol></svg>
+<div class="wrap">
+<header class="hero">
+  <div class="brand"><svg aria-hidden="true"><use href="#jet"/></svg>Aviation analytics by Manvi Sharma</div>
+  <h1 class="ttl">Flexjet crew operations <em>in 3D</em></h1>
+  <h2 class="lede" id="lede">Loading today’s operations…</h2>
+  <p class="dek">Press play to watch one ops day: every jet flies its legs on schedule, tinted by its crew’s duty status. Click a jet, a route or a crew in the list for the details. Concept built on invented sample data for Friday, December 4, 2026. All times are Eastern.</p>
+</header>
+<nav class="views" aria-label="Pages"><a href="index.html" aria-current="page">Today’s operations</a><a href="fleet.html">Fleet</a><a href="crew.html">Crew legality</a></nav>
+<div class="filters" id="chips" role="group" aria-label="Fleet"></div>
+<div class="kpis"><div id="k1"></div><div id="k2"></div><div id="k3"></div><div id="k4"></div></div>
+<section class="stagewrap">
+  <aside class="side3d" id="side" aria-label="Crews and trips today"></aside>
+  <div class="stagebox" id="box">
+    <div class="stage" id="stage" role="img" aria-label="3D map of the United States with today's sample flights and jets"></div>
+    <button class="ov btn3d" id="reset3d" type="button">Reset view</button>
+    <div class="ov clock" role="group" aria-label="Ops day clock"><button id="play" type="button" aria-label="Pause">❚❚</button><output id="clockOut">10:00</output><input id="clockIn" type="range" min="300" max="1320" step="5" value="600" aria-label="Time of day"></div>
+    <div class="ov legend3d"><b>How to read the map</b>
+      <div class="row"><span><i style="background:#c9a55c"></i>Within limits</span><span><i style="background:#e08e1b"></i>Near a limit</span><span><i style="background:#d9473c"></i>Not legal as planned</span></div>
+      <div class="row"><span><i style="background:transparent;border:1.5px dashed #e0564b"></i>Trip with no crew (red ghost jet)</span></div>
+      <div class="note">Tail and route colour show the crew’s duty status. Jet size follows the real aircraft type. Faded routes are already flown.</div></div>
+    <div class="ov hint3d">Drag to orbit · scroll to zoom · click a jet</div>
+    <aside class="ov" id="card3d" aria-live="polite"><button class="x" type="button" aria-label="Close">×</button><div id="cardBody"></div></aside>
+  </div>
+</section>
+</div>
+<div class="wrap">
+  <section class="band two">
+    <div class="card" id="covCard"><h2 id="covH">Open trips against spare crews, by fleet</h2><p class="sub">A spare crew is on a duty day with no trip, so it can take an open trip it can reach legally. All fleets, today.</p><div class="rows" id="cov"></div>
+      <div class="legend"><span><i style="background:var(--bad)"></i>Trips with no crew</span><span><i style="background:var(--gold)"></i>Spare crews</span></div></div>
+    <div class="card"><h2 id="ganttH">Today’s duty periods, report to release</h2><p class="sub">Gold bars are legs inside each crew’s duty day; the tick marks where 14 hours would end. Point at a row for details.</p><div id="gantt" class="fig" style="min-height:420px"></div></div>
+  </section>
+  <footer>
+    <p>Built by Manvi Sharma as a portfolio concept for Flexjet’s operations teams. An independent project, not affiliated with or endorsed by Flexjet. Every crew, name, roster and trip is invented sample data; jet models are generic shapes sized to each aircraft type.</p>
+    <p>Duty rules follow 14 CFR §91.1059 for fractional programs (Part 91K): at least 10 hours of rest before duty, a 14-hour duty period and 10 hours of flight time for a two-pilot crew. Needs an internet connection to load the 3D library and fonts. <a href="https://www.linkedin.com/in/manvi-sharma01">LinkedIn</a></p>
+  </footer>
+</div>
+<div id="tip" hidden></div>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {createStage, label, reduce} from './js/stage.js';
+import {makeJet} from './js/jets.js';
+const U = window.FXU, D = U.D;
+const ST = {OK: 0xc9a55c, warn: 0xe08e1b, bad: 0xd9473c, open: 0xe0564b};
+const toneHex = (s) => ST[U.tone(s) === 'ok' ? 'OK' : U.tone(s) === 'bad' ? 'bad' : 'warn'];
+let fleet = U.getFleet();
+
+// ---------- header, tiles ----------
+function header() {
+  const k = U.kpiSet(fleet), all = U.kpiSet('');
+  const lede = document.getElementById('lede');
+  const opens = U.openTrips(), legal = U.duty.filter((d) => d.status.startsWith('Not legal'));
+  lede.innerHTML = `<b>${opens.length} ${opens.length === 1 ? 'trip still needs' : 'trips still need'} a crew</b>, and ${legal.length === 1 ? 'one duty plan isn’t' : legal.length + ' duty plans aren’t'} legal as planned`;
+  const sf = fleet ? ` · ${U.SHORT[fleet]}` : '';
+  U.kpi(document.getElementById('k1'), {icon: 'jet', label: 'Crews flying today' + sf, value: k.flying, spark: k.flyingSeries,
+    cmp: `<b>${U.sg(Math.round((k.flying - k.avg) * 10) / 10)}</b> against the prior 7-day average of ${U.f1(k.avg)}`});
+  U.kpi(document.getElementById('k2'), {icon: 'open', label: 'Legs with no crew, today' + sf, value: k.open,
+    cmp: `On <b>${k.openTrips}</b> ${k.openTrips === 1 ? 'trip' : 'trips'}, out of ${k.legs} legs scheduled`});
+  U.kpi(document.getElementById('k3'), {icon: 'shield', label: 'Duty plans at or near a limit' + sf, value: k.alerts,
+    cmp: `<b class="${k.notLegal ? 'bad' : ''}">${k.notLegal}</b> not legal as planned, among ${k.flying} crews flying`});
+  U.kpi(document.getElementById('k4'), {icon: 'clock', label: 'Flight hours per duty day, last 7 days' + sf, value: U.f2(k.u7), spark: k.utilSeries, sparkFmt: U.f2,
+    cmp: `<b class="${k.uChange < 0 ? 'down' : 'up'}">${U.sg(k.uChange, 2)}</b> against ${U.f2(k.u0)} the 7 days before`});
+}
+
+// ---------- 3D stage ----------
+const box = document.getElementById('box');
+const S = createStage(document.getElementById('stage'), {home: [0, 50, 47], target: [0, 0, 2], dark: true, maxDist: 180});
+const {scene} = S;
+scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x1a1d24, 1.6));
+const sun = new THREE.DirectionalLight(0xfff1d8, 2.2); sun.position.set(-30, 60, 40); scene.add(sun);
+
+const [[bx0, by0], [bx1, by1]] = D.map.bounds, MS = 0.1, cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2;
+const MW = (bx1 - bx0) * MS, MH = (by1 - by0) * MS;
+const W3 = (x, y) => new THREE.Vector3((x - cx) * MS, 0, (y - cy) * MS);
+{ // map texture
+  const cw = 2048, ch = Math.round(cw * (by1 - by0) / (bx1 - bx0)), k = cw / (bx1 - bx0);
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d');
+  g.fillStyle = '#12161c'; g.fillRect(0, 0, cw, ch);
+  g.setTransform(k, 0, 0, k, -bx0 * k, -by0 * k);
+  g.fillStyle = '#242a33'; g.fill(new Path2D(D.map.land));
+  g.strokeStyle = '#3a424e'; g.lineWidth = 0.55; g.stroke(new Path2D(D.map.borders));
+  g.strokeStyle = '#6a6250'; g.lineWidth = 0.9; g.stroke(new Path2D(D.map.coast));
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshStandardMaterial({map: tex, roughness: 0.95, metalness: 0}));
+  plane.rotation.x = -Math.PI / 2; scene.add(plane);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(MW + 0.6, 1.2, MH + 0.6), new THREE.MeshStandardMaterial({color: 0x0c0f14, roughness: 1}));
+  base.position.y = -0.68; scene.add(base);
+}
+
+const AP = D.airports, apPos = (code) => W3(AP[code].x, AP[code].y);
+const UP = new THREE.Vector3(0, 1, 0);
+function arc(o, d) {
+  const A = apPos(o), B = apPos(d), dist = A.distanceTo(B), h = Math.min(13, 1.4 + dist * 0.22);
+  return new THREE.CubicBezierCurve3(A, A.clone().lerp(B, 0.25).addScaledVector(UP, h), A.clone().lerp(B, 0.75).addScaledVector(UP, h), B);
+}
+
+// airports in use
+const apObjs = {};
+const usedAps = new Set(D.legs.flatMap((l) => [l.origin, l.dest]));
+usedAps.forEach((code) => {
+  const g = new THREE.Group(), p = apPos(code);
+  const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 24), new THREE.MeshStandardMaterial({color: 0xc9a55c, emissive: 0x6b5222, emissiveIntensity: 0.8}));
+  puck.position.y = 0.06; g.add(puck);
+  const lb = label(code, {size: 0.85, bg: 'rgba(17,20,26,.82)', color: '#f3ead8'}); lb.position.y = 1.0; g.add(lb);
+  g.position.copy(p); scene.add(g); apObjs[code] = g;
+});
+
+// crews flying, their legs and jets
+const JS = 0.095;
+const flights = U.duty.filter((d) => !d.spare).map((d, i) => {
+  const color = toneHex(d.status);
+  const legs = d.legs.map((l) => {
+    const curve = arc(l.origin, l.dest);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.075, 6, false), new THREE.MeshBasicMaterial({color, transparent: true, opacity: 0.6}));
+    const hitT = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.45, 5, false), new THREE.MeshBasicMaterial({visible: false}));
+    hitT.userData.pick = {kind: 'crew', d}; scene.add(tube, hitT); S.pickables.push(hitT);
+    return {l, curve, tube, hitT, dep: U.mins(l.dep), arr: U.mins(l.arr)};
+  });
+  const jet = makeJet(d.fleet, {tail: color}); jet.scale.setScalar(JS);
+  jet.userData.pick = {kind: 'crew', d}; scene.add(jet); S.pickables.push(jet);
+  return {d, legs, jet, i, fleet: d.fleet, id: d.id};
+});
+const ghosts = U.openTrips().map((t, i) => {
+  const legs = t.legs.map((l) => {
+    const curve = arc(l.origin, l.dest);
+    const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(80));
+    const line = new THREE.Line(geo, new THREE.LineDashedMaterial({color: ST.open, dashSize: 0.55, gapSize: 0.35, transparent: true, opacity: 0.95}));
+    line.computeLineDistances();
+    const hitT = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.45, 5, false), new THREE.MeshBasicMaterial({visible: false}));
+    hitT.userData.pick = {kind: 'open', t}; scene.add(line, hitT); S.pickables.push(hitT);
+    return {l, curve, tube: line, hitT, dep: U.mins(l.dep), arr: U.mins(l.arr)};
+  });
+  const jet = makeJet(t.fleet, {ghost: true, ghostColor: ST.open}); jet.scale.setScalar(JS);
+  jet.userData.pick = {kind: 'open', t}; scene.add(jet); S.pickables.push(jet);
+  return {t, legs, jet, i: 100 + i, fleet: t.fleet, id: t.trip};
+});
+const movers = [...flights, ...ghosts];
+
+// place every jet for a clock time (minutes after midnight)
+const tmpQ = new THREE.Quaternion(), X1 = new THREE.Vector3(1, 0, 0);
+function headTo(jet, from, to) {
+  const v = to.clone().sub(from); v.y = 0; if (v.lengthSq() < 1e-6) return;
+  jet.quaternion.setFromUnitVectors(X1, v.normalize());
+}
+function place(m) {
+  movers.forEach((f) => {
+    const L = f.legs; let pos, done = false;
+    const off = new THREE.Vector3(Math.cos(f.i * 2.4) * 0.7, 0, Math.sin(f.i * 2.4) * 0.7);
+    if (m < L[0].dep) { pos = L[0].curve.getPoint(0).add(off); headTo(f.jet, L[0].curve.getPoint(0), L[0].curve.getPoint(1)); }
+    else {
+      const cur = L.find((x) => m >= x.dep && m <= x.arr);
+      if (cur) {
+        const t = (m - cur.dep) / Math.max(1, cur.arr - cur.dep);
+        pos = cur.curve.getPointAt(t);
+        const tan = cur.curve.getTangentAt(Math.min(0.999, t)).normalize();
+        f.jet.quaternion.setFromUnitVectors(X1, tan);
+      } else {
+        const last = [...L].reverse().find((x) => x.arr < m), nxt = L.find((x) => x.dep > m);
+        pos = last.curve.getPoint(1).add(off);
+        if (nxt) headTo(f.jet, nxt.curve.getPoint(0), nxt.curve.getPoint(1)); else headTo(f.jet, last.curve.getPoint(0.9), last.curve.getPoint(1));
+        done = !nxt;
+      }
+    }
+    pos.y = Math.max(pos.y, 0.28); f.jet.position.copy(pos);
+    L.forEach((x) => { const op = x.arr < m ? 0.18 : m >= x.dep ? 1 : 0.55; x.tube.material.opacity = op; });
+    f.done = done;
+  });
+}
+
+// visibility by fleet
+function applyFleet() {
+  movers.forEach((f) => { const on = !fleet || f.fleet === fleet; f.jet.visible = on; f.legs.forEach((x) => { x.tube.visible = on; x.hitT.visible = on; }); });
+  const vis = new Set(movers.filter((f) => f.jet.visible).flatMap((f) => f.legs.flatMap((x) => [x.l.origin, x.l.dest])));
+  Object.entries(apObjs).forEach(([k, g]) => { g.visible = vis.has(k); });
+}
+
+// clock
+let minute = 600, playing = !reduce;
+const out = document.getElementById('clockOut'), rng = document.getElementById('clockIn'), play = document.getElementById('play');
+const fmtM = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
+const setPlay = (p) => { playing = p; play.textContent = p ? '❚❚' : '▶'; play.setAttribute('aria-label', p ? 'Pause' : 'Play'); };
+setPlay(playing);
+play.onclick = () => setPlay(!playing);
+rng.oninput = () => { minute = +rng.value; out.textContent = fmtM(minute); place(minute); };
+let hold = 0;
+S.tickers.push((dt) => {
+  if (playing) {
+    if (hold > 0) { hold -= dt; if (hold <= 0) minute = 300; }
+    else { minute += dt * 40; if (minute >= 1320) { minute = 1320; hold = 1.6; } }
+    rng.value = Math.round(minute); out.textContent = fmtM(minute); place(minute);
+  }
+});
+
+// cards, list, picking
+const card = document.getElementById('card3d'), cardBody = document.getElementById('cardBody');
+let selected = null;
+function open(p) {
+  selected = p;
+  cardBody.innerHTML = p.kind === 'crew' ? U.crewCard(p.d) : U.tripCard(p.t);
+  card.classList.add('open');
+  document.querySelectorAll('#side li[data-k]').forEach((li) => li.classList.toggle('hi', li.dataset.k === (p.kind === 'crew' ? p.d.id : p.t.trip)));
+  const f = movers.find((m) => m.id === (p.kind === 'crew' ? p.d.id : p.t.trip));
+  if (f) S.flyTo(f.jet.position.clone(), new THREE.Vector3(9, 11, 14));
+}
+function closeCard() { card.classList.remove('open'); selected = null; document.querySelectorAll('#side li.hi').forEach((li) => li.classList.remove('hi')); }
+card.querySelector('.x').onclick = () => { closeCard(); S.reset(); };
+document.getElementById('reset3d').onclick = () => { closeCard(); S.reset(); };
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCard(); });
+S.onPick = (p) => { if (p) open(p); else closeCard(); };
+S.onHover = (p, e) => {
+  if (!p) return U.hideTip();
+  U.showTip(e, p.kind === 'crew' ? `<b>${U.esc(p.d.id)} · ${U.esc(p.d.fleet)}</b><br>${U.esc(p.d.status)} · duty ${U.f1(p.d.duty)} h, flight ${U.f1(p.d.flight)} h` : `<b>No crew · ${U.esc(p.t.trip)}</b><br>${U.esc(p.t.fleet)} · ${U.esc(p.t.note)}`);
+};
+
+function side() {
+  const el = document.getElementById('side'), inF = (x) => !fleet || x.fleet === fleet;
+  const fl = U.duty.filter((d) => !d.spare && inF(d)).sort((a, b) => U.rank(a.status) - U.rank(b.status) || a.report.localeCompare(b.report));
+  const op = U.openTrips().filter(inF), sp = U.duty.filter((d) => d.spare && inF(d));
+  const route = (legs) => legs.length ? [legs[0].origin, ...legs.map((l) => l.dest)].join(' → ') : '';
+  el.innerHTML = `<h3>Friday, December 4</h3><p class="pm">${fl.length} crews flying, ${op.length} ${op.length === 1 ? 'trip' : 'trips'} with no crew, ${sp.length} spare ${sp.length === 1 ? 'crew' : 'crews'}${fleet ? ' · ' + U.esc(U.SHORT[fleet]) : ''}</p>
+    <ul class="plist">
+      ${op.length ? `<li class="sec">Trips with no crew</li>` + op.map((t) => `<li data-k="${U.esc(t.trip)}" data-kind="open" tabindex="0"><span>${U.esc(t.trip)} · ${U.esc(U.SHORT[t.fleet])}<small>${U.esc(route(t.legs))} · ${U.esc(t.note)}</small></span><span class="pill bad">No crew</span></li>`).join('') : ''}
+      <li class="sec">Crews flying</li>
+      ${fl.map((d) => `<li data-k="${U.esc(d.id)}" data-kind="crew" tabindex="0"><span>${U.esc(d.id)} · ${U.esc(U.SHORT[d.fleet])}<small>${U.esc(route(d.legs))}</small></span><span class="pill ${U.tone(d.status)}">${U.esc(d.status.replace('Not legal: ', 'Not legal, '))}</span></li>`).join('')}
+      ${sp.length ? `<li class="sec">Spare crews on duty</li>` + sp.map((d) => `<li data-k="${U.esc(d.id)}" data-kind="spare" tabindex="0"><span>${U.esc(d.id)} · ${U.esc(U.SHORT[d.fleet])}<small>On duty ${d.report}–${d.release}, no trip</small></span><span class="pill mute">Spare</span></li>`).join('') : ''}
+    </ul>`;
+  el.querySelectorAll('li[data-k]').forEach((li) => {
+    const go = () => {
+      const k = li.dataset.k;
+      if (li.dataset.kind === 'open') open({kind: 'open', t: U.openTrips().find((t) => t.trip === k)});
+      else { const d = U.duty.find((x) => x.id === k); if (d.spare) { selected = null; cardBody.innerHTML = U.crewCard(d); card.classList.add('open'); } else open({kind: 'crew', d}); }
+    };
+    li.onclick = go; li.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  });
+}
+
+// ---------- 2D cards ----------
+function coverage() {
+  const rows = U.FLEETS.map((f) => {
+    const open = U.openTrips().filter((t) => t.fleet === f).length, spare = U.duty.filter((d) => d.spare && d.fleet === f).length;
+    return {f, open, spare, short: Math.max(0, open - spare)};
+  });
+  const tight = rows.slice().sort((a, b) => b.short - a.short || b.open - a.open)[0];
+  document.getElementById('covH').textContent = tight.short > 0 ? `${tight.f} is short ${tight.short} spare ${tight.short === 1 ? 'crew' : 'crews'} for its open trips` : 'Spare crews can cover every open trip today';
+  const mx = Math.max(1, ...rows.map((r) => Math.max(r.open, r.spare)));
+  document.getElementById('cov').innerHTML = rows.map((r) => `<div class="lr" style="${fleet && fleet !== r.f ? 'opacity:.45' : ''}"><span>${U.esc(r.f)}<small>${r.short ? `<span class="bad">Short ${r.short}</span>` : r.open ? 'Covered' : 'No open trips'}</small></span>
+    <span style="display:grid;gap:4px"><span class="lt" style="height:10px"><span class="bar bad" style="width:${(r.open / mx) * 100}%"></span></span><span class="lt" style="height:10px"><span class="bar" style="width:${(r.spare / mx) * 100}%"></span></span></span>
+    <span class="lv" style="font-size:15px;line-height:1.2">${r.open}<br>${r.spare}</span></div>`).join('');
+}
+function gantt() {
+  const el = document.getElementById('gantt');
+  const rows = U.duty.filter((d) => !fleet || d.fleet === fleet).sort((a, b) => (a.spare - b.spare) || a.report.localeCompare(b.report));
+  const W = el.clientWidth, narrow = W < 520, lw = narrow ? 50 : 92, rh = 22, top = 22, H = top + rows.length * rh + 8;
+  el.style.minHeight = H + 'px';
+  const t = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h + m / 60; };
+  const x = d3.scaleLinear([5, 23], [lw, W - 14]);
+  const svg = d3.select(el).selectAll('svg').data([0]).join('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `Duty periods today for ${rows.length} crews`);
+  svg.selectAll('*').remove();
+  const ax = svg.append('g');
+  d3.range(6, 23, narrow ? 4 : 2).forEach((h) => { ax.append('line').attr('x1', x(h)).attr('x2', x(h)).attr('y1', top - 4).attr('y2', H - 4).attr('stroke', '#ece6da'); ax.append('text').attr('class', 'ax').attr('x', x(h)).attr('y', 12).attr('text-anchor', h >= 22 ? 'end' : 'middle').text(`${String(h).padStart(2, '0')}:00`); });
+  const g = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (d, i) => `translate(0,${top + i * rh})`);
+  g.append('text').attr('x', lw - 6).attr('y', rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('fill', (d) => d.spare ? '#6b6f78' : U.tone(d.status) === 'bad' ? '#b3261e' : U.tone(d.status) === 'warn' ? '#c27a12' : '#16181d').text((d) => d.id);
+  g.append('rect').attr('x', (d) => x(t(d.report))).attr('width', (d) => x(t(d.release)) - x(t(d.report))).attr('y', 4).attr('height', rh - 8).attr('rx', 3)
+    .attr('fill', (d) => d.spare ? '#f3efe7' : '#ecdfc4').attr('stroke', (d) => U.tone(d.status) === 'bad' ? '#b3261e' : U.tone(d.status) === 'warn' ? '#c27a12' : 'none').attr('stroke-width', 1.5);
+  g.each(function (d) { d3.select(this).selectAll('rect.l').data(d.legs).join('rect').attr('class', 'l').attr('x', (l) => x(U.mins(l.dep) / 60)).attr('width', (l) => Math.max(2, x(U.mins(l.arr) / 60) - x(U.mins(l.dep) / 60))).attr('y', 7).attr('height', rh - 14).attr('rx', 2).attr('fill', '#b08d4c'); });
+  g.filter((d) => !d.spare).append('line').attr('x1', (d) => x(t(d.report) + 14)).attr('x2', (d) => x(t(d.report) + 14)).attr('y1', 2).attr('y2', rh - 2).attr('stroke', '#16181d').attr('stroke-width', 1.5);
+  g.append('rect').attr('width', W).attr('height', rh).attr('fill', 'transparent')
+    .on('pointermove', (e, d) => U.showTip(e, `<b>${U.esc(d.id)} · ${U.esc(d.fleet)}</b><br>${d.spare ? 'Spare' : U.esc(d.status)} · ${d.report}–${d.release}, ${U.f1(d.duty)} h duty${d.spare ? '' : `, ${U.f1(d.flight)} h flight`}`))
+    .on('pointerleave', U.hideTip).style('cursor', 'pointer')
+    .on('click', (e, d) => { if (!d.spare) { open({kind: 'crew', d}); document.getElementById('box').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'center'}); } });
+}
+
+function all() { header(); side(); applyFleet(); place(minute); coverage(); gantt(); }
+U.chips(document.getElementById('chips'), (f) => { fleet = f; closeCard(); all(); });
+all();
+new ResizeObserver(() => gantt()).observe(document.getElementById('gantt'));
+document.body.classList.add('ready');
+</script>
+</body>
+</html>
