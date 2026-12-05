@@ -11,13 +11,23 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jet" viewBox="0 0 60 30"><path d="M4 16h40l10-3c2-.5 3 .5 2 1.5L50 17H8z" fill="currentColor"/><path d="M22 16 34 4h4l-6 12zM22 17l10 9h4l-5-9zM6 16l-3-8h3l5 8z" fill="currentColor"/></symbol></svg>
 <div class="wrap">
+<div class="top">
 <header class="hero">
-  <div class="brand"><svg aria-hidden="true"><use href="#jet"/></svg>Aviation analytics by Manvi Sharma</div>
-  <h1 class="ttl">The Flexjet fleet <em>on the ramp</em></h1>
+  <div class="brand"><svg aria-hidden="true"><use href="#jet"/></svg>Aviation analytics by Manvi Sharma · an independent concept, not affiliated with Flexjet</div>
+  <h1 class="ttl"><img class="logo" src="flexjet-logo.webp" alt="Flexjet" width="980" height="171"><span>fleet <em>on the ramp</em></span></h1>
   <h2 class="lede" id="lede">Loading the fleet…</h2>
   <p class="dek">Six jet types that Flexjet flies, parked to scale. Click a jet for its published range, speed and seats, its count in the fleet, and how it works in the sample crew model. Jets are generic shapes sized to each type, not Flexjet’s livery.</p>
 </header>
 <nav class="views" aria-label="Pages"><a href="index.html">Today’s operations</a><a href="fleet.html" aria-current="page">Fleet</a><a href="crew.html">Crew legality</a></nav>
+<section class="showcase" id="showcase" aria-label="The jets Flexjet flies, in 3D">
+  <div class="sc-stage" role="img" aria-label="3D model of the selected jet type turning on a turntable"></div>
+  <div class="sc-scrim" aria-hidden="true"></div>
+  <div class="sc-top"><span class="sc-eye">The jets Flexjet flies<small>Drag to turn</small></span><div class="sc-dots" role="group" aria-label="Jet type"></div><button class="sc-play" type="button" aria-label="Pause the slideshow">❚❚</button></div>
+  <div class="sc-info"><div class="sc-cat"></div><h2 class="sc-name"></h2><dl class="sc-specs"></dl>
+    <p class="sc-note">Generic 3D shapes sized to each type. Counts from ch-aviation. <a href="#box">See all six parked to scale below ↓</a></p></div>
+  <div class="sc-nav"><button class="sc-prev" type="button" aria-label="Previous jet">‹</button><button class="sc-next" type="button" aria-label="Next jet">›</button></div>
+</section>
+</div>
 <div class="kpis" style="padding-top:12px"><div id="k1"></div><div id="k2"></div><div id="k3"></div><div id="k4"></div></div>
 <section class="stagewrap">
   <aside class="side3d" id="side" aria-label="Jet types"></aside>
@@ -64,6 +74,8 @@
 import * as THREE from 'three';
 import {createStage, label, reduce} from './js/stage.js';
 import {makeJet} from './js/jets.js';
+import {initShowcase} from './js/showcase.js';
+try { initShowcase(document.getElementById('showcase')); } catch (err) { console.error('Fleet showcase failed', err); }
 const U = window.FXU, D = U.D, SP = D.specs;
 const types = Object.keys(SP);
 const MODELS = [['Praetor 500', 69], ['Challenger 350', 43], ['Challenger 300', 38], ['Phenom 300', 37], ['Phenom 300E', 27], ['Challenger 3500', 22], ['Praetor 600', 14]];

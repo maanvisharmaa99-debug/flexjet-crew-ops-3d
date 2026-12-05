@@ -11,14 +11,24 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jet" viewBox="0 0 60 30"><path d="M4 16h40l10-3c2-.5 3 .5 2 1.5L50 17H8z" fill="currentColor"/><path d="M22 16 34 4h4l-6 12zM22 17l10 9h4l-5-9zM6 16l-3-8h3l5 8z" fill="currentColor"/></symbol></svg>
 <div class="wrap">
+<div class="top">
 <header class="hero">
-  <div class="brand"><svg aria-hidden="true"><use href="#jet"/></svg>Aviation analytics by Manvi Sharma</div>
-  <h1 class="ttl">Crew legality, <em>as a skyline</em></h1>
+  <div class="brand"><svg aria-hidden="true"><use href="#jet"/></svg>Aviation analytics by Manvi Sharma · an independent concept, not affiliated with Flexjet</div>
+  <h1 class="ttl"><img class="logo" src="flexjet-logo.webp" alt="Flexjet" width="980" height="171"><span>crew legality, <em>as a skyline</em></span></h1>
   <h2 class="lede" id="lede">Loading duty plans…</h2>
   <p class="dek">Each tower is one crew’s duty day today, as tall as its hours on duty. The gold core is flight time and the glass ceiling is the 14-hour duty limit. Click a tower or a table row for the crew’s legality check. Invented sample data for Friday, December 4, 2026.</p>
 </header>
 <nav class="views" aria-label="Pages"><a href="index.html">Today’s operations</a><a href="fleet.html">Fleet</a><a href="crew.html" aria-current="page">Crew legality</a></nav>
 <div class="filters" id="chips" role="group" aria-label="Fleet"></div>
+<section class="showcase" id="showcase" aria-label="The jets Flexjet flies, in 3D">
+  <div class="sc-stage" role="img" aria-label="3D model of the selected jet type turning on a turntable"></div>
+  <div class="sc-scrim" aria-hidden="true"></div>
+  <div class="sc-top"><span class="sc-eye">The jets Flexjet flies<small>Drag to turn</small></span><div class="sc-dots" role="group" aria-label="Jet type"></div><button class="sc-play" type="button" aria-label="Pause the slideshow">❚❚</button></div>
+  <div class="sc-info"><div class="sc-cat"></div><h2 class="sc-name"></h2><dl class="sc-specs"></dl>
+    <p class="sc-note">Generic 3D shapes sized to each type. Counts from ch-aviation. <a href="fleet.html">All six to scale →</a></p></div>
+  <div class="sc-nav"><button class="sc-prev" type="button" aria-label="Previous jet">‹</button><button class="sc-next" type="button" aria-label="Next jet">›</button></div>
+</section>
+</div>
 <div class="kpis"><div id="k1"></div><div id="k2"></div><div id="k3"></div><div id="k4"></div></div>
 <section class="stagewrap">
   <aside class="side3d" id="side" aria-label="Crews on duty, most urgent first"></aside>
@@ -62,6 +72,8 @@
 <script type="module">
 import * as THREE from 'three';
 import {createStage, label, reduce} from './js/stage.js';
+import {initShowcase} from './js/showcase.js';
+try { initShowcase(document.getElementById('showcase')); } catch (err) { console.error('Fleet showcase failed', err); }
 const U = window.FXU, D = U.D;
 let fleet = U.getFleet();
 const COL = {ok: 0x3a404b, warn: 0xe08e1b, bad: 0xd9473c, mute: 0x8a8f99};
