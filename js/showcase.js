@@ -14,6 +14,16 @@ const PHOTOS = {
   'Gulfstream G450': {src: 'img/g450.webp', w: 1060, h: 462, reg: 'N457FX', by: 'Acroterion', file: 'Flexjet_Gulfstream_G450_NN457FX_BWI_MD1.jpg', pos: '50% 50%', whole: true},
   'Gulfstream G650': {src: 'img/g650.webp', w: 1200, h: 798, reg: 'N652FX', by: 'Dltl2010', file: 'N652FX_(20_Jan_2022).jpg', pos: '50% 56%'},
 };
+// One YouTube video per type of a Flexjet jet in the air. Played through YouTube's embed player (or opened on YouTube).
+const VIDEOS = {
+  'Phenom 300': {id: '_pB4v_lz_SY', by: 'planesguy', len: '0:41', title: 'Flexjet Phenom 300 (N375FX) takes off from Van Nuys'},
+  'Praetor 500': {id: 'T_xQ7Q0DaUE', by: 'Flexjet', len: '0:23', title: 'Flexjet Praetor 500 over the Mojave'},
+  'Praetor 600': {id: 'n4jitvXQUMQ', by: 'Flexjet', len: '1:29', title: 'Experience the Praetor 600, only with Flexjet'},
+  'Challenger 350/3500': {id: 'QoWX-yjLMrE', by: 'Omar‘s IDA Aviation', len: '0:31', title: 'Flexjet Challenger 350 (N579FX) takes off from Idaho Falls'},
+  'Gulfstream G450': {id: 'Q5H6SyTm2QQ', by: 'planesguy', len: '0:51', title: 'Flexjet Gulfstream G450 (N451FX) takes off from Portland'},
+  'Gulfstream G650': {id: 'cAEv6_slrJg', by: 'Flexjet', len: '1:20', title: 'Boston to Dubai on a Flexjet Gulfstream G650'},
+};
+const YT = 'https://www.youtube.com/watch?v=';
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function initShowcase(root) {
@@ -23,14 +33,55 @@ export function initShowcase(root) {
   const $ = (s) => root.querySelector(s);
   const track = $('.sc-track'), dotsBox = $('.sc-dots'), info = $('.sc-info'), playBtn = $('.sc-play');
 
+  // On the GitHub site the video plays in a pop-up; where embeds are blocked (data-video="link") it opens on YouTube.
+  const linkOnly = root.dataset.video === 'link';
+  const watch = (t) => {
+    const v = VIDEOS[t]; if (!v) return '';
+    const inner = `<i aria-hidden="true">▶</i>Watch it fly <span>${esc(v.len)}</span>`;
+    return linkOnly
+      ? `<a class="sc-watch" href="${YT}${v.id}" target="_blank" rel="noopener" aria-label="Watch the ${esc(t)} fly on YouTube">${inner}</a>`
+      : `<button class="sc-watch" type="button" data-t="${esc(t)}" aria-label="Watch the ${esc(t)} fly">${inner}</button>`;
+  };
   track.innerHTML = ORDER.map((t, i) => {
     const p = PHOTOS[t];
     return `<figure class="sc-slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${ORDER.length}: ${esc(t)}">
       ${p.whole ? `<img class="sc-blur" src="${p.src}" alt="" aria-hidden="true">` : ''}<img class="${p.whole ? 'sc-whole' : ''}" src="${p.src}" width="${p.w}" height="${p.h}" style="object-position:${p.pos}" alt="Flexjet ${esc(t)}, registration ${esc(p.reg)}, in flight" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async">
-      <a class="sc-cred" href="${C}${encodeURIComponent(p.file)}" target="_blank" rel="noopener">${esc(p.reg)} · Photo: ${esc(p.by)}, CC BY-SA 4.0</a></figure>`;
+      <a class="sc-cred" href="${C}${encodeURIComponent(p.file)}" target="_blank" rel="noopener">${esc(p.reg)} · Photo: ${esc(p.by)}, CC BY-SA 4.0</a>
+      ${watch(t)}</figure>`;
   }).join('');
   dotsBox.innerHTML = ORDER.map((t, i) => `<button type="button" data-i="${i}" aria-label="Show the ${esc(t)}"><i><b></b></i></button>`).join('');
   const dots = [...dotsBox.children];
+
+  // video pop-up: one dialog for the page, the player is created on open and removed on close
+  let dlg = null, wasPlaying = false;
+  function openVideo(t) {
+    const v = VIDEOS[t]; if (!v) return;
+    if (linkOnly || !window.HTMLDialogElement) { window.open(YT + v.id, '_blank', 'noopener'); return; }
+    if (!dlg) {
+      dlg = document.createElement('dialog'); dlg.className = 'sc-video';
+      dlg.innerHTML = `<header><h3></h3><button class="vx" type="button" aria-label="Close the video">×</button></header><div class="frame"></div><footer></footer>`;
+      document.body.append(dlg);
+      dlg.querySelector('.vx').addEventListener('click', () => dlg.close());
+      dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+      dlg.addEventListener('close', () => { dlg.querySelector('.frame').innerHTML = ''; setPlay(wasPlaying); });
+    }
+    wasPlaying = playing; setPlay(false);
+    dlg.querySelector('h3').textContent = v.title;
+    dlg.querySelector('footer').innerHTML = `Video: ${esc(v.by)} on YouTube · <a href="${YT}${v.id}" target="_blank" rel="noopener">Watch on YouTube ↗</a>`;
+    const f = document.createElement('iframe');
+    f.src = `https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0&playsinline=1`;
+    f.title = v.title; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    dlg.querySelector('.frame').append(f);
+    dlg.showModal();
+  }
+  track.addEventListener('click', (e) => {
+    const b = e.target.closest('button.sc-watch');
+    if (b) { openVideo(b.dataset.t); return; }
+    if (e.target.matches('.sc-slide img:not(.sc-blur)')) {
+      const t = ORDER[at()];
+      if (linkOnly) window.open(YT + VIDEOS[t].id, '_blank', 'noopener'); else openVideo(t);
+    }
+  });
 
   function paint(i) {
     const t = ORDER[i], s = SP[t] || {};
@@ -77,11 +128,11 @@ export function initShowcase(root) {
   $('.sc-prev').addEventListener('click', () => go(cur - 1));
   $('.sc-next').addEventListener('click', () => go(cur + 1));
   dots.forEach((d) => d.addEventListener('click', () => go(+d.dataset.i)));
-  const setPlay = (v) => {
+  function setPlay(v) {
     playing = v; held = 0;
     playBtn.textContent = v ? '❚❚' : '▶';
     playBtn.setAttribute('aria-label', v ? 'Pause the slideshow' : 'Play the slideshow');
-  };
+  }
   playBtn.addEventListener('click', () => setPlay(!playing)); setPlay(playing);
   root.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hover = true; });
   root.addEventListener('pointerleave', () => { hover = false; });
