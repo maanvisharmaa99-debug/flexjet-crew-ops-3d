@@ -16,6 +16,17 @@ A portfolio concept by Manvi Sharma: a three-page 3D site that shows one ops day
 - Fleet counts come from ch-aviation's report on Flexjet's fractional fleet. Range, speed and seat figures come from Embraer, Bombardier, Gulfstream and Flexjet; the sources are listed on the Fleet page.
 - Duty checks follow 14 CFR §91.1059 for fractional programs (Part 91K): at least 10 hours of rest before duty, a 14-hour duty period and 10 hours of flight time for a two-pilot crew.
 
+## Photo credits
+
+The jet photos at the top of every page show real Flexjet aircraft. They come from Wikimedia Commons under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and were resized and cropped for this site (`img/`). Those image files are shared under the same license.
+
+- Phenom 300, N387FX: Acroterion, [source](https://commons.wikimedia.org/wiki/File:Flexjet_Embraer_Phenom_300_N387FX_BWI_MD1.jpg)
+- Praetor 500, N345FX: Tomás Del Coro, [source](https://commons.wikimedia.org/wiki/File:N345FX_Flexjet_Embraer_EMB-545_Praetor_500_s_n_55010105_(54816014182).jpg)
+- Praetor 600, 9H-JFX: André Gerwing, [source](https://commons.wikimedia.org/wiki/File:Embraer_EMB-550_Praetor_600_(cn_55020151,_9H-JFX)_2024-07-14_Andre_Gerwing_Collection_ID_021152.jpg)
+- Challenger 3500, N220FX: Liam Thompson, [source](https://commons.wikimedia.org/wiki/File:N220FX_(55181966412).jpg)
+- Gulfstream G450, N457FX: Acroterion, [source](https://commons.wikimedia.org/wiki/File:Flexjet_Gulfstream_G450_NN457FX_BWI_MD1.jpg)
+- Gulfstream G650, N652FX: Dltl2010, [source](https://commons.wikimedia.org/wiki/File:N652FX_(20_Jan_2022).jpg)
+
 ## Built with
 
 Plain HTML, CSS and JavaScript, [three.js](https://threejs.org/) for the 3D views and [D3](https://d3js.org/) for the charts, both loaded from a CDN. The US map comes from [us-atlas](https://github.com/topojson/us-atlas). Jets are generic shapes sized to each aircraft type, not Flexjet's livery.
