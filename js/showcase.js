@@ -1,61 +1,37 @@
-// First-page header showcase: the six jet types Flexjet flies, one at a time on a 3D turntable.
-// Generic shapes sized to each type (see jets.js), not Flexjet's livery. Specs and counts come from data.js.
-import * as THREE from 'three';
-import {createStage, reduce} from './stage.js';
-import {makeJet} from './jets.js';
+// Header showcase on every page: real photos of the six jet types Flexjet flies, one slide each.
+// Photos are real Flexjet aircraft from Wikimedia Commons (CC BY-SA 4.0), resized and cropped for display.
+// A photo marked whole is shown uncropped over a blurred copy of itself, so a very wide jet keeps its nose and tail.
+// Specs and fleet counts come from data.js. Slides sit in a native horizontal scroller, so phones can swipe.
 
 const ORDER = ['Phenom 300', 'Praetor 500', 'Praetor 600', 'Challenger 350/3500', 'Gulfstream G450', 'Gulfstream G650'];
-const HOLD = 6;     // seconds each jet stays up while the slideshow plays
-const FIT = 11.4;   // longest side of every jet on the turntable, in scene units
+const HOLD = 6;   // seconds each photo stays up while the slideshow plays
+const C = 'https://commons.wikimedia.org/wiki/File:';
+const PHOTOS = {
+  'Phenom 300': {src: 'img/phenom-300.webp', w: 1200, h: 663, reg: 'N387FX', by: 'Acroterion', file: 'Flexjet_Embraer_Phenom_300_N387FX_BWI_MD1.jpg', pos: '50% 50%'},
+  'Praetor 500': {src: 'img/praetor-500.webp', w: 1186, h: 606, reg: 'N345FX', by: 'Tomás Del Coro', file: 'N345FX_Flexjet_Embraer_EMB-545_Praetor_500_s_n_55010105_(54816014182).jpg', pos: '50% 50%'},
+  'Praetor 600': {src: 'img/praetor-600.webp', w: 1200, h: 797, reg: '9H-JFX', by: 'André Gerwing', file: 'Embraer_EMB-550_Praetor_600_(cn_55020151,_9H-JFX)_2024-07-14_Andre_Gerwing_Collection_ID_021152.jpg', pos: '50% 46%'},
+  'Challenger 350/3500': {src: 'img/challenger-3500.webp', w: 1200, h: 797, reg: 'N220FX', by: 'Liam Thompson', file: 'N220FX_(55181966412).jpg', pos: '50% 50%'},
+  'Gulfstream G450': {src: 'img/g450.webp', w: 1060, h: 462, reg: 'N457FX', by: 'Acroterion', file: 'Flexjet_Gulfstream_G450_NN457FX_BWI_MD1.jpg', pos: '50% 50%', whole: true},
+  'Gulfstream G650': {src: 'img/g650.webp', w: 1200, h: 798, reg: 'N652FX', by: 'Dltl2010', file: 'N652FX_(20_Jan_2022).jpg', pos: '50% 56%'},
+};
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function initShowcase(root) {
   const SP = (window.FX && window.FX.specs) || {};
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const nf = (v) => Number(v).toLocaleString('en-US');
   const $ = (s) => root.querySelector(s);
+  const track = $('.sc-track'), dotsBox = $('.sc-dots'), info = $('.sc-info'), playBtn = $('.sc-play');
 
-  const S = createStage($('.sc-stage'), {home: [12.6, 5.9, 15.2], target: [0, -0.7, 0], dark: true, shadows: true, fov: 34, maxDist: 60});
-  const {scene, controls, renderer} = S;
-  controls.enableZoom = false; controls.enablePan = false;            // the page keeps its scroll wheel
-  controls.minPolarAngle = 0.7; controls.maxPolarAngle = 1.45;
-  renderer.domElement.style.touchAction = 'pan-y';                     // vertical swipes still scroll on phones
-
-  // light: cool sky fill, warm key that casts the shadow, gold rim from behind
-  scene.add(new THREE.HemisphereLight(0xe6ebf3, 0x15181e, 1.05));
-  const key = new THREE.DirectionalLight(0xfff0d8, 2.5); key.position.set(7, 15, 9); key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004;
-  Object.assign(key.shadow.camera, {left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40});
-  scene.add(key);
-  const rim = new THREE.DirectionalLight(0xe0b866, 1.7); rim.position.set(-9, 6, -11); scene.add(rim);
-
-  // turntable with a gold edge and a soft pool of light on the floor
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(6.7, 7.0, 0.4, 96), new THREE.MeshStandardMaterial({color: 0x1d2129, metalness: 0.45, roughness: 0.46}));
-  disc.position.y = -0.2; disc.receiveShadow = true; scene.add(disc);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(6.72, 0.06, 10, 160), new THREE.MeshStandardMaterial({color: 0xb08d4c, metalness: 0.85, roughness: 0.28, emissive: 0x3a2a0c}));
-  ring.rotation.x = -Math.PI / 2; scene.add(ring);
-  const inner = new THREE.Mesh(new THREE.RingGeometry(6.05, 6.1, 128), new THREE.MeshBasicMaterial({color: 0xc9a55c, transparent: true, opacity: 0.35}));
-  inner.rotation.x = -Math.PI / 2; inner.position.y = 0.012; scene.add(inner);
-  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
-  const gr = g.createRadialGradient(128, 128, 8, 128, 128, 128); gr.addColorStop(0, 'rgba(201,165,92,.34)'); gr.addColorStop(1, 'rgba(201,165,92,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending}));
-  pool.rotation.x = -Math.PI / 2; pool.position.y = -0.41; scene.add(pool);
-
-  // one jet per type, all fitted to the same turntable, parked on their gear
-  const turn = new THREE.Group(); turn.rotation.y = -0.5; scene.add(turn);
-  const holders = ORDER.map((t) => {
-    const jet = makeJet(t, {gear: true});
-    const s = FIT / Math.max(jet.userData.L, jet.userData.span);
-    jet.scale.setScalar(s); jet.position.y = jet.userData.ground * s;
-    const h = new THREE.Group(); h.add(jet); h.visible = false; turn.add(h);
-    return h;
-  });
-
-  // controls
-  const dotsBox = $('.sc-dots'), info = $('.sc-info'), playBtn = $('.sc-play');
+  track.innerHTML = ORDER.map((t, i) => {
+    const p = PHOTOS[t];
+    return `<figure class="sc-slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${ORDER.length}: ${esc(t)}">
+      ${p.whole ? `<img class="sc-blur" src="${p.src}" alt="" aria-hidden="true">` : ''}<img class="${p.whole ? 'sc-whole' : ''}" src="${p.src}" width="${p.w}" height="${p.h}" style="object-position:${p.pos}" alt="Flexjet ${esc(t)}, registration ${esc(p.reg)}, in flight" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async">
+      <a class="sc-cred" href="${C}${encodeURIComponent(p.file)}" target="_blank" rel="noopener">${esc(p.reg)} · Photo: ${esc(p.by)}, CC BY-SA 4.0</a></figure>`;
+  }).join('');
   dotsBox.innerHTML = ORDER.map((t, i) => `<button type="button" data-i="${i}" aria-label="Show the ${esc(t)}"><i><b></b></i></button>`).join('');
   const dots = [...dotsBox.children];
+
   function paint(i) {
     const t = ORDER[i], s = SP[t] || {};
     const pax = /up to (\d+)/i.exec(s.pax || '');
@@ -70,44 +46,36 @@ export function initShowcase(root) {
     info.classList.remove('swap'); void info.offsetWidth; info.classList.add('swap');
   }
 
-  // slideshow: shrink the current jet away, pop the next one up
-  const easeIn = (x) => x * x * x;
-  const outBack = (x) => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
-  let cur = 0, want = 0, phase = 'in', t = 0, held = 0, from = 1;
-  let playing = !reduce, hover = false, dragging = false, keyFocus = false;
-  function swapNow() {
-    holders[cur].visible = false;
-    cur = want; holders[cur].visible = true; holders[cur].scale.setScalar(reduce ? 1 : 0.001);
-    phase = reduce ? 'idle' : 'in'; t = 0; held = 0;
-    paint(cur);
-  }
+  // which slide is showing follows the scroller, so swipes, arrows and autoplay all agree
+  let cur = 0, held = 0, playing = !reduce, hover = false, keyFocus = false, onScreen = true, settle = 0;
+  const N = ORDER.length;
+  const at = () => Math.max(0, Math.min(N - 1, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
   function go(i) {
-    i = (i + ORDER.length) % ORDER.length;
-    if (i === want) return;
-    want = i; held = 0;
-    if (phase !== 'out') { phase = 'out'; t = 0; from = holders[cur].scale.x; }
-    if (reduce) swapNow();
+    i = (i + N) % N; held = 0;
+    track.scrollTo({left: i * track.clientWidth, behavior: reduce ? 'auto' : 'smooth'});
   }
-  holders[0].visible = true; holders[0].scale.setScalar(reduce ? 1 : 0.001); phase = reduce ? 'idle' : 'in'; paint(0);
+  track.addEventListener('scroll', () => {
+    clearTimeout(settle);
+    settle = setTimeout(() => { const i = at(); if (i !== cur) { cur = i; held = 0; paint(cur); } }, 90);
+  }, {passive: true});
+  track.addEventListener('pointerdown', () => { held = 0; });
+  window.addEventListener('resize', () => track.scrollTo({left: cur * track.clientWidth}));
 
-  S.tickers.push((dt) => {
-    if (!reduce && !dragging) turn.rotation.y += dt * 0.3;
-    const h = holders[cur];
-    if (phase === 'out') {
-      t = Math.min(1, t + dt / 0.32); h.scale.setScalar(Math.max(0.001, from * (1 - easeIn(t))));
-      if (t >= 1) swapNow();
-    } else if (phase === 'in') {
-      t = Math.min(1, t + dt / 0.7); h.scale.setScalar(Math.max(0.001, outBack(t)));
-      if (t >= 1) phase = 'idle';
-    } else if (playing && !hover && !dragging && !keyFocus) {
-      held += dt; if (held >= HOLD) go(cur + 1);
+  // autoplay with a filling progress dot; holds while hovered, keyboard-focused, off screen or paused
+  let last = performance.now();
+  const tick = (now) => {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (playing && !hover && !keyFocus && onScreen && !document.hidden) {
+      held += dt;
+      if (held >= HOLD) go(cur + 1);
     }
-    const p = playing ? (phase === 'idle' ? Math.min(1, held / HOLD) : 0) : 1;
-    dots[cur].querySelector('b').style.width = (p * 100).toFixed(1) + '%';
-  });
+    dots[cur].querySelector('b').style.width = (playing ? Math.min(1, held / HOLD) * 100 : 100).toFixed(1) + '%';
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 
-  $('.sc-prev').addEventListener('click', () => go(want - 1));
-  $('.sc-next').addEventListener('click', () => go(want + 1));
+  $('.sc-prev').addEventListener('click', () => go(cur - 1));
+  $('.sc-next').addEventListener('click', () => go(cur + 1));
   dots.forEach((d) => d.addEventListener('click', () => go(+d.dataset.i)));
   const setPlay = (v) => {
     playing = v; held = 0;
@@ -115,19 +83,17 @@ export function initShowcase(root) {
     playBtn.setAttribute('aria-label', v ? 'Pause the slideshow' : 'Play the slideshow');
   };
   playBtn.addEventListener('click', () => setPlay(!playing)); setPlay(playing);
-  controls.addEventListener('start', () => { dragging = true; });
-  controls.addEventListener('end', () => { dragging = false; });
   root.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hover = true; });
   root.addEventListener('pointerleave', () => { hover = false; });
   root.addEventListener('focusin', (e) => { keyFocus = e.target.matches(':focus-visible'); });
   root.addEventListener('focusout', () => { keyFocus = false; });
   root.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') { go(want + 1); e.preventDefault(); }
-    if (e.key === 'ArrowLeft') { go(want - 1); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { go(cur + 1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { go(cur - 1); e.preventDefault(); }
   });
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }).observe(root);
 
-  // only draw while the card is on screen
-  new IntersectionObserver(([e]) => (e.isIntersecting ? S.resume() : S.pause())).observe(root);
+  paint(0);
   root.classList.add('live');
   return {go};
 }
