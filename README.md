@@ -27,6 +27,10 @@ The jet photos at the top of every page show real Flexjet aircraft. They come fr
 - Gulfstream G450, N457FX: Acroterion, [source](https://commons.wikimedia.org/wiki/File:Flexjet_Gulfstream_G450_NN457FX_BWI_MD1.jpg)
 - Gulfstream G650, N652FX: Dltl2010, [source](https://commons.wikimedia.org/wiki/File:N652FX_(20_Jan_2022).jpg)
 
+## Videos
+
+Each photo has a "Watch it fly" button that plays a YouTube video of that jet type in the air, through YouTube's own embed player (nothing is copied into this repo): Flexjet's official videos for the Praetor 500, Praetor 600 and G650, and spotter videos by planesguy (Phenom 300, G450) and Omar's IDA Aviation (Challenger 350).
+
 ## Built with
 
 Plain HTML, CSS and JavaScript, [three.js](https://threejs.org/) for the 3D views and [D3](https://d3js.org/) for the charts, both loaded from a CDN. The US map comes from [us-atlas](https://github.com/topojson/us-atlas). Jets are generic shapes sized to each aircraft type, not Flexjet's livery.
